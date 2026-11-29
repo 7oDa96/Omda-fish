@@ -566,6 +566,23 @@ footer strong { color:var(--gold2); }
 </head>
 
 <body>
+<div id="closed-banner" role="status" hidden style="background:#7d0c13;color:#fff;text-align:center;padding:12px 16px;font-weight:800">
+  المطعم مغلق الآن. مواعيد استقبال الطلبات: يوميًا من 10 صباحًا حتى 1 بعد منتصف الليل (بتوقيت السعودية)
+</div>
+<script>
+// مواعيد العمل بتوقيت السعودية (UTC+3)
+function isOpenNow(date = new Date()) {
+  const hour = (date.getUTCHours() + 3) % 24;
+  return hour >= 10 || hour < 1;
+}
+
+function updateClosedBanner() {
+  document.getElementById("closed-banner").hidden = isOpenNow();
+}
+
+updateClosedBanner();
+setInterval(updateClosedBanner, 30000);
+</script>
 
 <div class="topbar">
   <span>📍 مكة المكرمة - العزيزية الجنوبية - شارع عبدالله الخياط</span>
@@ -1200,6 +1217,11 @@ $("checkoutForm").addEventListener("submit", async (event) => {
   event.preventDefault();
 
   if (sendingOrder || !cart.length) return;
+
+  if (!isOpenNow()) {
+    showToast("المطعم مغلق الآن. مواعيد الطلبات يوميًا من 10 صباحًا حتى 1 بعد منتصف الليل.");
+    return;
+  }
 
   const customerName = $("customerName").value.trim();
   const customerPhone = $("customerPhone").value.trim();
