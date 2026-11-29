@@ -563,6 +563,16 @@ footer strong { color:var(--gold2); }
 }
 </style>
   <link rel="icon" type="image/jpeg" href="logo.jpg">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="ar_SA">
+  <meta property="og:site_name" content="أسماك العمدة">
+  <meta property="og:title" content="أسماك العمدة | المنيو والطلبات">
+  <meta property="og:description" content="أسماك ومأكولات بحرية طازجة. تصفح المنيو واطلب بسهولة. مكة، العزيزية الجنوبية.">
+  <meta property="og:url" content="https://7oda96.github.io/Omda-fish/">
+  <meta property="og:image" content="https://7oda96.github.io/Omda-fish/logo.jpg">
+  <meta property="og:image:alt" content="شعار أسماك العمدة">
+  <meta name="twitter:card" content="summary">
+  <link rel="preconnect" href="https://lyjxaltnznuoxnnpnxmn.supabase.co" crossorigin>
 </head>
 
 <body>
@@ -796,6 +806,7 @@ setInterval(updateClosedBanner, 30000);
         <span>الإجمالي</span>
         <span id="cartTotal">0 ريال</span>
       </div>
+      <p class="delivery-note" style="margin:8px 0;padding:8px 12px;border-radius:10px;background:#fff1d0;color:#5a3d00;font-size:14px;font-weight:700;text-align:center">🛵 السعر لا يشمل التوصيل، وسعر التوصيل يتم الاتفاق عليه مع المندوب.</p>
       <button class="checkout-btn" id="checkoutBtn" onclick="openCheckout()" disabled>
         إتمام الطلب
       </button>
@@ -828,6 +839,7 @@ setInterval(updateClosedBanner, 30000);
       <label for="customerAddress">عنوان التوصيل بالتفصيل</label>
       <textarea id="customerAddress" required maxlength="500" placeholder="المدينة والحي والشارع ورقم المبنى"></textarea>
 
+      <p class="delivery-note" style="margin:8px 0;padding:8px 12px;border-radius:10px;background:#fff1d0;color:#5a3d00;font-size:14px;font-weight:700;text-align:center">🛵 السعر لا يشمل التوصيل، وسعر التوصيل يتم الاتفاق عليه مع المندوب.</p>
       <div class="checkout-actions">
         <button type="submit" class="checkout-btn" id="sendOrderBtn">
           تأكيد وإرسال الطلب
@@ -978,6 +990,7 @@ function renderMenu() {
 
     const image = document.createElement("img");
     image.loading = "lazy";
+    image.decoding = "async";
     image.alt = item.name || "صنف من أسماك العمدة";
     image.src = item.image_url || "";
     image.onerror = () => {
