@@ -1210,6 +1210,9 @@ function openCheckout() {
 function closeCheckout() {
   if (sendingOrder) return;
   $("checkoutModal").classList.remove("show");
+  $("successMessage").style.display = "none";
+  $("sendOrderBtn").textContent = "تأكيد وإرسال الطلب";
+  $("sendOrderBtn").disabled = false;
 }
 
 /* إرسال الطلب إلى Edge Function */
@@ -1272,6 +1275,19 @@ $("checkoutForm").addEventListener("submit", async (event) => {
     $("successMessage").textContent =
       `تم إرسال طلبك بنجاح. رقم الطلب: ${orderNumber}`;
 
+    if (orderNumber !== "") {
+      const link = document.createElement("a");
+      link.className = "whatsapp-order";
+      link.href = "https://wa.me/966535407080?text=" + encodeURIComponent(
+        `السلام عليكم، أنا بعت طلب من موقع أسماك العمدة رقم ${orderNumber}`
+      );
+      link.target = "_blank";
+      link.rel = "noopener";
+      link.textContent = "💬 ابعت رقم طلبك على واتساب";
+      link.style.cssText = "display:block;margin-top:12px;padding:12px;border-radius:999px;background:#20b866;color:#fff;font-weight:800;text-align:center";
+      $("successMessage").append(link);
+    }
+
     cart = [];
     renderCart();
     $("checkoutForm").reset();
@@ -1279,13 +1295,8 @@ $("checkoutForm").addEventListener("submit", async (event) => {
     button.textContent = "تم إرسال الطلب";
     showToast("وصل طلبك بنجاح إلى أسماك العمدة");
 
-    setTimeout(() => {
-      $("checkoutModal").classList.remove("show");
-      $("successMessage").style.display = "none";
-      button.textContent = "تأكيد وإرسال الطلب";
-      button.disabled = false;
-      sendingOrder = false;
-    }, 3500);
+    // تفضل النافذة مفتوحة لحد ما العميل يضغط رجوع
+    sendingOrder = false;
 
   } catch (error) {
     console.error("Order error:", error);
