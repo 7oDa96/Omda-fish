@@ -398,6 +398,7 @@ footer strong { color:var(--gold2); }
   left:0;
   width:min(450px,100%);
   height:100%;
+  height:100dvh;
   background:white;
   display:flex;
   flex-direction:column;
@@ -418,37 +419,90 @@ footer strong { color:var(--gold2); }
   font-size:25px;
 }
 .cart-items {
-  padding:15px;
+  padding:14px;
   overflow-y:auto;
+  overscroll-behavior:contain;
   flex:1;
+  background:#f4f7f9;
 }
 .cart-row {
-  border-bottom:1px solid var(--border);
-  padding:13px 0;
+  background:white;
+  border:1px solid var(--border);
+  border-radius:14px;
+  padding:10px 12px;
+  margin-bottom:8px;
+  box-shadow:0 3px 10px #0b17290d;
+}
+.cart-row-top {
   display:flex;
   justify-content:space-between;
+  align-items:flex-start;
   gap:10px;
 }
-.cart-row h4 { color:var(--navy); font-size:14px; }
-.cart-row small { color:#8a989f; }
+.cart-row h4 { color:var(--navy); font-size:15px; line-height:1.5; overflow-wrap:anywhere; }
+.cart-tags { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
+.cart-tags span {
+  background:#fff1d0;
+  color:#5a3d00;
+  border-radius:999px;
+  padding:3px 10px;
+  font-size:12px;
+  font-weight:700;
+}
+.remove-btn {
+  flex:none;
+  width:30px;
+  height:30px;
+  border:0;
+  border-radius:8px;
+  background:#fdeceb;
+  color:#b23b32;
+  font-size:20px;
+  line-height:1;
+}
+.cart-row-bottom {
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:10px;
+  margin-top:6px;
+}
 .quantity-controls {
   display:flex;
   align-items:center;
-  gap:9px;
-  margin-top:8px;
+  border:1px solid var(--border);
+  border-radius:999px;
+  padding:2px;
 }
 .quantity-controls button {
-  width:26px;
-  height:26px;
+  width:32px;
+  height:32px;
   border:0;
   background:#eaf0f3;
-  border-radius:5px;
+  color:var(--navy);
+  border-radius:50%;
+  font-size:19px;
   font-weight:900;
 }
-.remove-btn { color:#b23b32; border:0; background:none; font-size:12px; }
+.quantity-controls span { min-width:36px; text-align:center; font-weight:900; }
+.cart-price { text-align:left; white-space:nowrap; }
+.cart-price strong { display:block; color:var(--navy); font-size:17px; }
+.cart-price small { color:#71838c; font-size:12px; }
+.cart-empty { text-align:center; padding:60px 15px; color:#71838c; }
+.cart-empty div { font-size:52px; margin-bottom:10px; }
+.cart-empty button {
+  margin-top:18px;
+  padding:11px 24px;
+  border:0;
+  border-radius:999px;
+  background:var(--navy);
+  color:white;
+  font-weight:800;
+}
 .cart-footer {
-  padding:17px;
+  padding:15px 17px calc(15px + env(safe-area-inset-bottom));
   border-top:1px solid var(--border);
+  box-shadow:0 -6px 18px #0b172912;
 }
 .total-line {
   display:flex;
@@ -796,7 +850,7 @@ setInterval(updateClosedBanner, 30000);
   <div class="cart-panel">
     <div class="cart-header">
       <h3>🛒 سلة مشترياتك</h3>
-      <button class="close-btn" onclick="closeCart()">×</button>
+      <button class="close-btn" onclick="closeCart()" aria-label="إغلاق السلة">×</button>
     </div>
     <div class="cart-items" id="cartItems">
       <div class="empty-state">السلة فارغة حاليًا</div>
@@ -1260,59 +1314,73 @@ function renderCart() {
   saveCart();
 
   if (!cart.length) {
-    container.innerHTML = '<div class="empty-state">السلة فارغة حاليًا</div>';
+    container.innerHTML = `
+      <div class="cart-empty">
+        <div>🛒</div>
+        <p>السلة فارغة حاليًا</p>
+        <button type="button" onclick="closeCart()">تصفح المنيو</button>
+      </div>`;
     return;
   }
 
   container.innerHTML = "";
 
+  const number = value => value.toLocaleString("ar-EG");
+
   cart.forEach((item, index) => {
-    const row = document.createElement("div");
-    row.className = "cart-row";
+    const element = (tag, className, text) => {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text !== undefined) node.textContent = text;
+      return node;
+    };
 
-    const info = document.createElement("div");
+    const button = (text, label, onClick, className) => {
+      const node = element("button", className, text);
+      node.type = "button";
+      node.setAttribute("aria-label", label);
+      node.onclick = onClick;
+      return node;
+    };
 
-const name = document.createElement("h4");
+    const row = element("div", "cart-row");
 
-name.textContent = [
-  item.name,
-  item.weight,
-  item.preparation
-].filter(Boolean).join(" — ");
+    // الاسم والاختيارات وزر الحذف
+    const info = element("div");
+    info.append(element("h4", "", item.name));
 
-    const price = document.createElement("small");
-    price.textContent = money(item.price) + " للصنف";
+    const tags = [item.weight, item.preparation].filter(Boolean);
+    if (tags.length) {
+      const list = element("div", "cart-tags");
+      list.append(...tags.map(tag => element("span", "", tag)));
+      info.append(list);
+    }
 
-    const controls = document.createElement("div");
-    controls.className = "quantity-controls";
+    const top = element("div", "cart-row-top");
+    top.append(
+      info,
+      button("×", "حذف " + item.name, () => removeItem(index), "remove-btn")
+    );
 
-    const minus = document.createElement("button");
-    minus.textContent = "−";
-    minus.onclick = () => changeQuantity(index, -1);
+    // الكمية والسعر
+    const controls = element("div", "quantity-controls");
+    controls.append(
+      button("+", "زيادة الكمية", () => changeQuantity(index, 1)),
+      element("span", "", number(item.quantity)),
+      button("−", "تقليل الكمية", () => changeQuantity(index, -1))
+    );
 
-    const quantity = document.createElement("span");
-    quantity.textContent = item.quantity;
+    const price = element("div", "cart-price");
+    price.append(element("strong", "", money(item.price * item.quantity)));
 
-    const plus = document.createElement("button");
-    plus.textContent = "+";
-    plus.onclick = () => changeQuantity(index, 1);
+    if (item.quantity > 1) {
+      price.append(element("small", "", money(item.price) + " × " + number(item.quantity)));
+    }
 
-    controls.append(minus, quantity, plus);
-    info.append(name, price, controls);
+    const bottom = element("div", "cart-row-bottom");
+    bottom.append(controls, price);
 
-    const side = document.createElement("div");
-    side.style.textAlign = "left";
-
-    const subtotal = document.createElement("strong");
-    subtotal.textContent = money(item.price * item.quantity);
-
-    const remove = document.createElement("button");
-    remove.className = "remove-btn";
-    remove.textContent = "حذف";
-    remove.onclick = () => removeItem(index);
-
-    side.append(subtotal, document.createElement("br"), remove);
-    row.append(info, side);
+    row.append(top, bottom);
     container.appendChild(row);
   });
 }
