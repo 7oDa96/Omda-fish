@@ -917,6 +917,7 @@ async function loadMenu() {
 
   buildCategories();
   renderMenu();
+  restoreCart();
 }
 
 function buildCategories() {
@@ -1113,7 +1114,8 @@ grid.appendChild(card);
 
 /* إضافة صنف للسلة مع الوزن */
 /* إضافة صنف للسلة مع دعم الوزن للأسماك فقط */
-function addToCart(itemId, weightKg, preparation) {
+function addToCart(itemId, weightKg, preparation, silent = false) {
+  const notify = silent ? () => {} : showToast;
   const item = menuItems.find(
     x => String(x.id) === String(itemId)
   );
@@ -1123,7 +1125,7 @@ function addToCart(itemId, weightKg, preparation) {
   const kiloPrice = Number(item.price);
 
   if (!Number.isFinite(kiloPrice) || kiloPrice < 0) {
-    showToast("سعر الصنف غير متاح.");
+    notify("سعر الصنف غير متاح.");
     return;
   }
 
@@ -1138,7 +1140,7 @@ function addToCart(itemId, weightKg, preparation) {
     weight = Number(weightKg);
 
     if (![0.5, 1].includes(weight)) {
-      showToast("يرجى اختيار وزن صحيح.");
+      notify("يرجى اختيار وزن صحيح.");
       return;
     }
 
@@ -1159,7 +1161,7 @@ function addToCart(itemId, weightKg, preparation) {
         option => option.name.trim() === selectedPreparation
       )
     ) {
-      showToast("يرجى اختيار تسوية متاحة لهذا الصنف.");
+      notify("يرجى اختيار تسوية متاحة لهذا الصنف.");
       return;
     }
 
@@ -1202,8 +1204,48 @@ function addToCart(itemId, weightKg, preparation) {
   }
 
   renderCart();
-  showToast("تمت إضافة الصنف إلى السلة");
+  notify("تمت إضافة الصنف إلى السلة");
 }
+/* حفظ السلة عشان ما تتمسحش لو العميل حدّث الصفحة */
+const CART_KEY = "alomda-fish-cart";
+let cartRestored = false;
+
+function saveCart() {
+  // ما نحفظش قبل الاسترجاع عشان المحفوظ ما يتمسحش
+  if (!cartRestored) return;
+
+  try {
+    localStorage.setItem(CART_KEY, JSON.stringify(
+      cart.map(({ id, quantity, weight_kg, preparation }) =>
+        ({ id, quantity, weight_kg, preparation }))
+    ));
+  } catch {
+    // التخزين غير متاح (تصفح خاص مثلًا)
+  }
+}
+
+// استرجاع السلة بأسعار المنيو الحالية وتجاهل الأصناف غير المتاحة
+function restoreCart() {
+  if (cartRestored) return;
+
+  try {
+    const saved = JSON.parse(localStorage.getItem(CART_KEY) || "[]");
+
+    saved.forEach(({ id, quantity, weight_kg, preparation }) => {
+      if (!Number.isInteger(quantity) || quantity < 1 || quantity > 100) return;
+
+      const before = cart.length;
+      addToCart(id, weight_kg, preparation, true);
+      if (cart.length > before) cart[cart.length - 1].quantity = quantity;
+    });
+  } catch {
+    // بيانات محفوظة غير صالحة
+  }
+
+  cartRestored = true;
+  renderCart();
+}
+
 function renderCart() {
   const container = $("cartItems");
   const count = cart.reduce((sum, item) => sum + item.quantity, 0);
@@ -1215,6 +1257,7 @@ function renderCart() {
   $("cartCount").textContent = count;
   $("cartTotal").textContent = money(total);
   $("checkoutBtn").disabled = cart.length === 0;
+  saveCart();
 
   if (!cart.length) {
     container.innerHTML = '<div class="empty-state">السلة فارغة حاليًا</div>';
